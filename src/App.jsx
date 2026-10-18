@@ -59,8 +59,8 @@ export default function App() {
               {/* Checkout sem navbar, protegidas */}
               <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
               <Route path="/frete" element={<ProtectedRoute><ShippingPage /></ProtectedRoute>} />
-              <Route path="/pagamento" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
               <Route path="/revisao" element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />
+              <Route path="/pagamento" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
               <Route path="/confirmacao" element={<ProtectedRoute><ConfirmationPage /></ProtectedRoute>} />
 
               {/* Admin sem navbar */}

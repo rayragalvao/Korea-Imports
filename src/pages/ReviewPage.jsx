@@ -5,52 +5,43 @@ import styles from './ReviewPage.module.css';
 import { api, ApiError } from '../services/api';
 
 const STEPS = [
-    { number: 1, label: 'Endereço', sub: 'Dados de entrega' },
-    { number: 2, label: 'Frete', sub: 'Método de envio' },
-    { number: 3, label: 'Pagamento', sub: 'Forma de pagamento' },
-    { number: 4, label: 'Revisão', sub: 'Confirmar pedido' },
+    { number: 1, label: 'Endereço',  sub: 'Dados de entrega' },
+    { number: 2, label: 'Frete',     sub: 'Método de envio' },
+    { number: 3, label: 'Revisão',   sub: 'Confirmar pedido' },
+    { number: 4, label: 'Pagamento', sub: 'Forma de pagamento' },
 ];
 
-const CURRENT_STEP = 4;
+const CURRENT_STEP = 3;
 
 const fmt = (n) => `R$ ${n.toFixed(2).replace('.', ',')}`;
 
 const SHIPPING_LABELS = {
     economica: 'Econômica (10 a 15 dias)',
-    padrao: 'Padrão (5 a 7 dias)',
-    expressa: 'Expressa (2 a 3 dias)',
-};
-
-const PAYMENT_LABELS = {
-    credito: 'Cartão de Crédito',
-    debito: 'Cartão de Débito',
-    pix: 'Pix',
-    boleto: 'Boleto Bancário',
+    padrao:    'Padrão (5 a 7 dias)',
+    expressa:  'Expressa (2 a 3 dias)',
 };
 
 export default function ReviewPage() {
     const location = useLocation();
-    const navigate = useNavigate();
-    const state = location.state || {};
+    const navigate  = useNavigate();
+    const state     = location.state || {};
 
     const {
-        form = {},
-        cartItems = [],
-        subtotal = 0,
+        form         = {},
+        cartItems    = [],
+        subtotal     = 0,
         shippingOption,
         shippingPrice = 0,
-        paymentMethod = 'pix',
-        cardName,
     } = state;
 
-    const [couponInput, setCouponInput] = useState('');
-    const [couponApplied, setCouponApplied] = useState(state.couponApplied || '');
+    const [couponInput,    setCouponInput]    = useState('');
+    const [couponApplied,  setCouponApplied]  = useState(state.couponApplied  || '');
     const [couponDiscount, setCouponDiscount] = useState(state.couponDiscount || 0);
-    const [couponError, setCouponError] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [couponError,    setCouponError]    = useState('');
+    const [loading,        setLoading]        = useState(false);
 
     const discountAmt = (subtotal * couponDiscount) / 100;
-    const total = subtotal + shippingPrice - discountAmt;
+    const total       = subtotal + shippingPrice - discountAmt;
 
     async function handleApplyCoupon() {
         const code = couponInput.trim().toUpperCase();
@@ -67,49 +58,43 @@ export default function ReviewPage() {
         }
     }
 
-    function handleBack() {
-        navigate('/pagamento', { state });
-    }
-
     async function handleFinish() {
         setLoading(true);
 
         const shippingMethodMap = { economica: 'ECONOMICA', padrao: 'PADRAO', expressa: 'EXPRESSA' };
-        const paymentMethodMap = { credito: 'CREDIT', debito: 'DEBIT', pix: 'PIX', boleto: 'BOLETO' };
 
         const body = {
             items: cartItems.map((item) => ({
                 productId: item.id,
-                size: item.selectedSize || null,
-                quantity: item.quantity,
+                size:      item.selectedSize || null,
+                quantity:  item.quantity,
             })),
-            shippingOption: shippingMethodMap[shippingOption] || shippingOption.toUpperCase(),
-            paymentMethod: paymentMethodMap[paymentMethod] || paymentMethod.toUpperCase(),
+            shippingOption:  shippingMethodMap[shippingOption] || shippingOption?.toUpperCase(),
+            paymentMethod:   'PIX', // placeholder — método real é escolhido no Brick
             shippingAddress: {
-                name: form.name,
-                street: form.address,
-                number: form.number,
-                complement: form.complement || null,
+                name:         form.name,
+                street:       form.address,
+                number:       form.number,
+                complement:   form.complement || null,
                 neighborhood: form.neighborhood,
-                city: form.city,
-                state: form.state,
-                cep: form.cep,
+                city:         form.city,
+                state:        form.state,
+                cep:          form.cep,
             },
             couponCode: couponApplied || null,
         };
 
         try {
             const order = await api.post('/orders', body);
-            navigate('/confirmacao', {
+            navigate('/pagamento', {
                 state: {
                     ...state,
-                    orderId: order.id,
+                    orderId:       order.id,
                     couponApplied,
                     couponDiscount,
-                    discount: Number(order.discount),
-                    total: Number(order.total),
-                    paymentMethod,
-                    createdAt: order.createdAt,
+                    discount:      Number(order.discount),
+                    total:         Number(order.total),
+                    createdAt:     order.createdAt,
                 },
             });
         } catch (err) {
@@ -126,7 +111,7 @@ export default function ReviewPage() {
                 {/* Stepper */}
                 <div className={styles.stepper}>
                     {STEPS.map((step, idx) => {
-                        const isActive = step.number === CURRENT_STEP;
+                        const isActive    = step.number === CURRENT_STEP;
                         const isCompleted = step.number < CURRENT_STEP;
                         return (
                             <div key={step.number} className={styles.stepperItem}>
@@ -203,39 +188,37 @@ export default function ReviewPage() {
                             </div>
                         </div>
 
-                        {/* Pagamento */}
+                        {/* Pagamento — informativo, escolha feita no Brick */}
                         <div className={styles.reviewCard}>
                             <div className={styles.reviewCardHeader}>
                                 <div className={styles.reviewCardTitle}>
                                     <CreditCard size={17} className={styles.reviewIcon} />
                                     Forma de Pagamento
                                 </div>
-                                <button className={styles.editBtn} onClick={() => navigate('/pagamento', { state })}>
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                    </svg>
-                                    Editar
-                                </button>
                             </div>
                             <div className={styles.reviewCardBody}>
-                                <p className={styles.reviewHighlight}>{PAYMENT_LABELS[paymentMethod] || paymentMethod}</p>
-                                {cardName && <p className={styles.reviewText}>{cardName}</p>}
+                                <p className={styles.reviewText}>
+                                    Você escolherá o método de pagamento na próxima etapa (Pix, cartão de crédito, débito ou boleto).
+                                </p>
                             </div>
                         </div>
 
                         {/* Botões */}
                         <div className={styles.actions}>
-                            <button type="button" className={styles.btnBack} onClick={handleBack}>Voltar</button>
+                            <button
+                                type="button"
+                                className={styles.btnBack}
+                                onClick={() => navigate('/frete', { state })}
+                            >
+                                Voltar
+                            </button>
                             <button
                                 type="button"
                                 className={styles.btnFinish}
                                 onClick={handleFinish}
                                 disabled={loading}
                             >
-                                {loading ? (
-                                    <span className={styles.spinner} />
-                                ) : 'Finalizar Compra'}
+                                {loading ? <span className={styles.spinner} /> : 'Finalizar Compra'}
                             </button>
                         </div>
                     </div>
@@ -286,11 +269,16 @@ export default function ReviewPage() {
                                         onChange={(e) => setCouponInput(e.target.value)}
                                         disabled={!!couponApplied}
                                     />
-                                    <button type="button" className={styles.couponBtn} onClick={handleApplyCoupon} disabled={!!couponApplied}>
+                                    <button
+                                        type="button"
+                                        className={styles.couponBtn}
+                                        onClick={handleApplyCoupon}
+                                        disabled={!!couponApplied}
+                                    >
                                         Aplicar
                                     </button>
                                 </div>
-                                {couponError && <p className={styles.couponError}>{couponError}</p>}
+                                {couponError   && <p className={styles.couponError}>{couponError}</p>}
                                 {couponApplied && <p className={styles.couponSuccess}>✓ Cupom {couponApplied} aplicado! -{couponDiscount}%</p>}
                             </div>
                         </div>

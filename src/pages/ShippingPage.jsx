@@ -5,10 +5,10 @@ import styles from './ShippingPage.module.css';
 import { api, ApiError } from '../services/api';
 
 const STEPS = [
-    { number: 1, label: 'Endereço',  sub: 'Dados de entrega' },
-    { number: 2, label: 'Frete',     sub: 'Método de envio' },
+    { number: 1, label: 'Endereço', sub: 'Dados de entrega' },
+    { number: 2, label: 'Frete', sub: 'Método de envio' },
     { number: 3, label: 'Pagamento', sub: 'Forma de pagamento' },
-    { number: 4, label: 'Revisão',   sub: 'Confirmar pedido' },
+    { number: 4, label: 'Revisão', sub: 'Confirmar pedido' },
 ];
 
 const CURRENT_STEP = 2;
@@ -32,10 +32,10 @@ export default function ShippingPage() {
     const [shippingOptions, setShippingOptions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState('PADRAO');
-    const [couponInput, setCouponInput]   = useState('');
+    const [couponInput, setCouponInput] = useState('');
     const [couponApplied, setCouponApplied] = useState(state.couponApplied || '');
     const [couponDiscount, setCouponDiscount] = useState(state.couponDiscount || 0);
-    const [couponError, setCouponError]   = useState('');
+    const [couponError, setCouponError] = useState('');
 
     // 🔄 Carregar opções de frete do backend
     useEffect(() => {
@@ -53,8 +53,8 @@ export default function ShippingPage() {
     }, []);
 
     const shippingPrice = shippingOptions.find((o) => o.id === selected)?.price ?? 0;
-    const discountAmt   = (subtotal * couponDiscount) / 100;
-    const total         = subtotal + shippingPrice - discountAmt;
+    const discountAmt = (subtotal * couponDiscount) / 100;
+    const total = subtotal + shippingPrice - discountAmt;
 
     async function handleApplyCoupon() {
         const code = couponInput.trim().toUpperCase();
@@ -72,15 +72,13 @@ export default function ShippingPage() {
     }
 
     function handleContinue() {
-        navigate('/pagamento', {
+        navigate('/revisao', {
             state: {
                 ...state,
                 shippingOption: selected,
                 shippingPrice,
                 couponApplied,
                 couponDiscount,
-                discount: discountAmt,
-                total,
             },
         });
     }
@@ -96,7 +94,7 @@ export default function ShippingPage() {
                 {/* ── Stepper ── */}
                 <div className={styles.stepper}>
                     {STEPS.map((step, idx) => {
-                        const isActive    = step.number === CURRENT_STEP;
+                        const isActive = step.number === CURRENT_STEP;
                         const isCompleted = step.number < CURRENT_STEP;
                         return (
                             <div key={step.number} className={styles.stepperItem}>
@@ -213,8 +211,8 @@ export default function ShippingPage() {
                                 <p className={styles.couponLabel}>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
-                                        <line x1="7" y1="7" x2="7.01" y2="7"/>
+                                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" />
+                                        <line x1="7" y1="7" x2="7.01" y2="7" />
                                     </svg>
                                     Cupom de Desconto
                                 </p>

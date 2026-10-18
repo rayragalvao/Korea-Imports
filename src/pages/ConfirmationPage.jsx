@@ -5,22 +5,14 @@ import styles from './ConfirmationPage.module.css';
 
 const fmt = (n) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
-function FakeQRCode() {
-    const pattern = [
-        [1, 1, 1, 1, 1, 1, 1, 0, 1], [1, 0, 0, 0, 0, 0, 1, 0, 0], [1, 0, 1, 1, 1, 0, 1, 0, 1],
-        [1, 0, 1, 1, 1, 0, 1, 0, 1], [1, 0, 0, 0, 0, 0, 1, 0, 0], [1, 1, 1, 1, 1, 1, 1, 0, 1],
-        [0, 0, 0, 0, 0, 0, 0, 0, 1], [1, 0, 1, 1, 0, 1, 0, 1, 0], [1, 1, 1, 0, 1, 0, 1, 1, 1],
-    ];
-    const cell = 18;
-    return (
-        <svg width={9 * cell} height={9 * cell} viewBox={`0 0 ${9 * cell} ${9 * cell}`}>
-            {pattern.map((row, y) => row.map((v, x) => v
-                ? <rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell - 1} height={cell - 1} fill="#0D0D0D" rx="2" />
-                : null
-            ))}
-        </svg>
-    );
-}
+const PAYMENT_METHOD_MAP = {
+    credit_card:  'credito',
+    debit_card:   'debito',
+    pix:          'pix',
+    bolbradesco:  'boleto',
+    pec:          'boleto',
+    bank_transfer: 'pix',
+};
 
 export default function ConfirmationPage() {
     const location = useLocation();
@@ -30,23 +22,23 @@ export default function ConfirmationPage() {
     const state = location.state || {};
 
     const {
-        orderId = `KI-${Date.now().toString().slice(-8)}`,
-        paymentMethod = 'pix',
-        cartItems = [],
-        subtotal = 0,
+        orderId       = `KI-${Date.now().toString().slice(-8)}`,
+        cartItems     = [],
+        subtotal      = 0,
         shippingPrice = 0,
         shippingOption,
-        discount = 0,
-        total = 0,
-        form = {},
-        createdAt = new Date().toISOString(),
+        discount      = 0,
+        total         = 0,
+        form          = {},
+        createdAt     = new Date().toISOString(),
         couponApplied,
         couponDiscount = 0,
+        payment        = {},
     } = state;
 
-    const pixCode = `00020126580014BR.GOV.BCB.PIX0136korea-imports@pix.com.br520400005303986540${total.toFixed(2)}5802BR5913KoreaImports6009SAOPAULO6304${orderId.slice(-4)}`;
-    const boletoCode = `23793.38128 60007.827136 91000.063305 1 ${Math.floor(total * 100).toString().padStart(14, '0')}`;
-
+    const rawPaymentMethod = state?.paymentMethod || '';
+    const paymentMethod    = PAYMENT_METHOD_MAP[rawPaymentMethod] || rawPaymentMethod;
+    const paymentApproved  = payment?.status === 'approved';
 
     useEffect(() => {
         if (saved.current) return;
@@ -99,15 +91,30 @@ export default function ConfirmationPage() {
                                     </div>
                                     <div className={styles.pixContent}>
                                         <div className={styles.qrWrap}>
-                                            <FakeQRCode />
+                                            {payment.pixQrCodeBase64 ? (
+                                                <img
+                                                    src={`data:image/png;base64,${payment.pixQrCodeBase64}`}
+                                                    alt="QR Code Pix"
+                                                    width={162}
+                                                    height={162}
+                                                />
+                                            ) : (
+                                                <p className={styles.qrLabel}>QR Code indisponível. Use o código Copia e Cola.</p>
+                                            )}
                                             <p className={styles.qrLabel}>Escaneie o QR Code</p>
                                         </div>
                                         <div className={styles.pixOr}>ou</div>
                                         <div className={styles.pixCodeWrap}>
                                             <p className={styles.pixCodeLabel}>Pix Copia e Cola</p>
                                             <div className={styles.codeBox}>
-                                                <span className={styles.codeText}>{pixCode.slice(0, 55)}...</span>
-                                                <button className={styles.copyBtn} onClick={() => navigator.clipboard.writeText(pixCode)}>
+                                                <span className={styles.codeText}>
+                                                    {payment.pixQrCode ? `${payment.pixQrCode.slice(0, 55)}...` : '—'}
+                                                </span>
+                                                <button
+                                                    className={styles.copyBtn}
+                                                    disabled={!payment.pixQrCode}
+                                                    onClick={() => navigator.clipboard.writeText(payment.pixQrCode)}
+                                                >
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                         <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
                                                     </svg>
@@ -140,26 +147,21 @@ export default function ConfirmationPage() {
                                         </div>
                                     </div>
                                     <div className={styles.boletoContent}>
-                                        <div className={styles.barcode}>
-                                            {Array.from({ length: 60 }).map((_, i) => (
-                                                <div key={i} className={styles.bar} style={{ width: i % 3 === 0 ? 3 : i % 5 === 0 ? 1 : 2 }} />
-                                            ))}
-                                        </div>
-                                        <div className={styles.codeBox}>
-                                            <span className={styles.codeText}>{boletoCode}</span>
-                                            <button className={styles.copyBtn} onClick={() => navigator.clipboard.writeText(boletoCode)}>
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                                        {payment.boletoUrl ? (
+                                            <a
+                                                className={styles.downloadBtn}
+                                                href={payment.boletoUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
                                                 </svg>
-                                                Copiar linha digitável
-                                            </button>
-                                        </div>
-                                        <button className={styles.downloadBtn}>
-                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-                                            </svg>
-                                            Baixar Boleto PDF
-                                        </button>
+                                                Abrir Boleto
+                                            </a>
+                                        ) : (
+                                            <p className={styles.paymentBoxSub}>Boleto indisponível no momento. Consulte em Meus Pedidos.</p>
+                                        )}
                                     </div>
                                     <div className={styles.totalDue}>
                                         <span>Valor do boleto</span>
@@ -179,23 +181,25 @@ export default function ConfirmationPage() {
                                         </div>
                                         <div>
                                             <h3 className={styles.paymentBoxTitle}>
-                                                Cartão de {paymentMethod === 'credito' ? 'Crédito' : 'Débito'} aprovado!
+                                                Cartão de {paymentMethod === 'credito' ? 'Crédito' : 'Débito'} {paymentApproved ? 'aprovado!' : 'em análise'}
                                             </h3>
-                                            <p className={styles.paymentBoxSub}>Seu pagamento foi processado com sucesso.</p>
+                                            <p className={styles.paymentBoxSub}>
+                                                {paymentApproved
+                                                    ? 'Seu pagamento foi processado com sucesso.'
+                                                    : 'Assim que o emissor confirmar, atualizaremos o pedido.'}
+                                            </p>
                                         </div>
                                     </div>
                                     <div className={styles.cardConfirm}>
-                                        <div className={styles.cardConfirmRow}>
-                                            <span className={styles.cardConfirmLabel}>Titular</span>
-                                            <span className={styles.cardConfirmValue}>{state.cardName || '—'}</span>
-                                        </div>
                                         <div className={styles.cardConfirmRow}>
                                             <span className={styles.cardConfirmLabel}>Valor cobrado</span>
                                             <span className={styles.cardConfirmValue}>{fmt(total)}</span>
                                         </div>
                                         <div className={styles.cardConfirmRow}>
                                             <span className={styles.cardConfirmLabel}>Status</span>
-                                            <span className={styles.approvedBadge}>✓ Aprovado</span>
+                                            <span className={styles.approvedBadge}>
+                                                {paymentApproved ? '✓ Aprovado' : 'Em análise'}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
